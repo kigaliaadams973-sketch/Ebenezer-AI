@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Ebenz AI – Quick Answers About My Music</title>
+  <meta name="description" content="Ebenz AI by Ebenzema Tech helps fans get quick replies about the music." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <style>
+    :root {
+      /* ===== Change these to re-theme everything ===== */
+      --accent: #4169e1;
+      --accent-dark: #2f4fc4;
+      --accent-soft: #e8edff;
+      --accent-glow: rgba(65, 105, 225, 0.25);
+      --bg: #faf7ef;
+      --bg-side: #f3efe4;
+      --card: #fffefb;
+      --text: #1f2430;
+      --muted: #6b7280;
+      --border: #e8e2d3;
+      --user-bubble: #e8edff;
+      --code-bg: #0f172a;
+      --code-head: #1e293b;
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+    }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+    .app { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+
+    /* ===== Avatar (image with letter fallback) ===== */
+    .avatar {
+      width: 36px; height: 36px; border-radius: 50%; flex-shrink: 0;
+      background: var(--accent); color: #fff; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; position: relative;
+    }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .avatar span { display: none; font-size: 1em; }
+    .avatar.fallback img { display: none; }
+    .avatar.fallback span { display: flex; }
+    .avatar.lg { width: 84px; height: 84px; font-size: 34px; box-shadow: 0 8px 28px var(--accent-glow); }
+    .avatar.md { width: 44px; height: 44px; font-size: 18px; }
+    .avatar.sm { width: 32px; height: 32px; font-size: 14px; }
+
+    /* ===== Sidebar ===== */
+    .sidebar {
+      width: 280px; background: var(--bg-side); border-right: 1px solid var(--border);
+      display: flex; flex-direction: column; padding: 14px; flex-shrink: 0; z-index: 30;
+      transition: transform 0.25s ease;
+    }
+    .new-chat {
+      display: flex; align-items: center; gap: 10px; width: 100%;
+      padding: 12px 14px; border-radius: 12px; background: var(--accent); color: #fff;
+      font-weight: 600; font-size: 14px; box-shadow: 0 4px 14px var(--accent-glow);
+      transition: background 0.15s, transform 0.1s;
+    }
+    .new-chat:hover { background: var(--accent-dark); }
+    .new-chat:active { transform: scale(0.98); }
+    .side-label { margin: 20px 8px 8px; font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .chat-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+    .chat-item {
+      display: flex; align-items: center; gap: 8px; padding: 10px 10px; border-radius: 10px;
+      cursor: pointer; font-size: 14px; color: var(--text);
+    }
+    .chat-item:hover { background: rgba(65, 105, 225, 0.08); }
+    .chat-item.active { background: var(--accent-soft); color: var(--accent-dark); font-weight: 600; }
+    .chat-item .t { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .chat-item .del { opacity: 0; color: var(--muted); padding: 4px 6px; border-radius: 6px; font-size: 13px; }
+    .chat-item:hover .del, .chat-item.active .del { opacity: 1; }
+    .chat-item .del:hover { color: #dc2626; background: rgba(220, 38, 38, 0.1); }
+    .empty-list { font-size: 13px; color: var(--muted); padding: 8px; }
+    .side-foot { padding: 12px 8px 2px; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 10px; }
+    .side-foot b { color: var(--accent-dark); }
+    .overlay { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.4); z-index: 20; }
+
+    /* ===== Main ===== */
+    .main { flex: 1; min-width: 0; display: flex; flex-direction: column; position: relative; }
+    .topbar {
+      position: relative; z-index: 10; flex-shrink: 0;
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 18px; padding-top: calc(10px + env(safe-area-inset-top, 0px));
+      background: rgba(255, 254, 251, 0.92); backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+    .menu-btn { display: none; width: 40px; height: 40px; border-radius: 10px; font-size: 18px; color: var(--text); }
+    .menu-btn:hover { background: var(--accent-soft); }
+    .top-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+    .status { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .status i { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.2); }
+
+    .scroll { flex: 1; overflow-y: auto; scroll-behavior: smooth; }
+    .chat { max-width: 780px; margin: 0 auto; padding: 24px 16px 20px; }
+
+    /* ===== Welcome ===== */
+    .welcome { text-align: center; padding: 28px 0 10px; display: flex; flex-direction: column; align-items: center; }
+    .welcome h1 { margin-top: 18px; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; }
+    .welcome h1 em { font-style: normal; color: var(--accent); }
+    .welcome p { margin-top: 8px; color: var(--muted); max-width: 460px; line-height: 1.6; font-size: 15px; }
+    .cards { margin-top: 28px; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .card {
+      text-align: left; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; transition: all 0.15s; display: flex; flex-direction: column; gap: 6px;
+    }
+    .card:hover { border-color: var(--accent); box-shadow: 0 6px 20px var(--accent-glow); transform: translateY(-2px); }
+    .card i { color: var(--accent); font-size: 16px; }
+    .card b { font-size: 14px; }
+    .card small { color: var(--muted); font-size: 12.5px; line-height: 1.45; }
+
+    /* ===== Messages ===== */
+    .msg { display: flex; gap: 12px; margin-bottom: 22px; animation: pop 0.25s ease; }
+    @keyframes pop { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .msg.user { justify-content: flex-end; }
+    .bubble {
+      background: var(--user-bubble); color: #1b2a63; padding: 11px 16px; border-radius: 18px 18px 4px 18px;
+      max-width: 82%; line-height: 1.55; font-size: 15px; white-space: pre-wrap; word-wrap: break-word; overflow-wrap: anywhere;
+    }
+    .body { min-width: 0; flex: 1; max-width: 100%; }
+    .content { font-size: 15px; line-height: 1.7; overflow-wrap: anywhere; }
+    .content p { margin-bottom: 10px; }
+    .content p:last-child { margin-bottom: 0; }
+    .content h3, .content h4, .content h5 { margin: 16px 0 8px; font-weight: 700; line-height: 1.3; }
+    .content h3 { font-size: 19px; } .content h4 { font-size: 17px; } .content h5 { font-size: 15.5px; }
+    .content ul, .content ol { margin: 6px 0 12px 22px; }
+    .content li { margin-bottom: 4px; }
+    .content li::marker { color: var(--accent); font-weight: 600; }
+    .content strong { font-weight: 700; }
+    .content code {
+      font-family: "SF Mono", "Fira Code", Consolas, monospace; font-size: 0.88em;
+      background: var(--accent-soft); color: var(--accent-dark); padding: 2px 6px; border-radius: 6px;
+    }
+    .code { margin: 12px 0; border-radius: 12px; overflow: hidden; background: var(--code-bg); }
+    .code-head {
+      display: flex; justify-content: space-between; align-items: center;
+      background: var(--code-head); padding: 8px 14px; font-size: 12px; color: #cbd5e1;
+    }
+    .code-head span { font-weight: 600; text-transform: lowercase; }
+    .copy-code { color: #cbd5e1; font-size: 12px; padding: 4px 8px; border-radius: 6px; display: flex; gap: 6px; align-items: center; }
+    .copy-code:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
+    .code pre { padding: 14px 16px; overflow-x: auto; }
+    .code pre code {
+      background: none; color: #e2e8f0; padding: 0; font-size: 13.5px; line-height: 1.6; white-space: pre;
+      font-family: "SF Mono", "Fira Code", Consolas, monospace;
+    }
+
+    .actions { display: flex; align-items: center; gap: 4px; margin-top: 8px; color: var(--muted); font-size: 13px; }
+    .act { width: 30px; height: 30px; border-radius: 8px; color: var(--muted); font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+    .act:hover { background: var(--accent-soft); color: var(--accent-dark); }
+    .act.copy { width: auto; padding: 0 8px; }
+    .act.copy.done { color: #16a34a; }
+    .act.on { color: var(--accent); background: var(--accent-soft); }
+    .time { margin: 0 8px 0 4px; font-size: 12px; }
+    .error .content { color: #b91c1c; background: #fef2f2; border: 1px solid #fecaca; padding: 10px 14px; border-radius: 12px; }
+
+    .typing { display: flex; gap: 5px; padding: 12px 0; }
+    .typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); animation: bounce 1.2s infinite ease-in-out; }
+    .typing i:nth-child(2) { animation-delay: 0.15s; }
+    .typing i:nth-child(3) { animation-delay: 0.3s; }
+    @keyframes bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.4; } 30% { transform: translateY(-6px); opacity: 1; } }
+
+    /* ===== Composer ===== */
+    .composer { flex-shrink: 0; padding: 8px 16px; padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(to top, var(--bg) 70%, transparent); }
+    .box {
+      max-width: 780px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 24px; padding: 8px 8px 8px 18px;
+      box-shadow: 0 4px 18px rgba(31, 36, 48, 0.06); transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    .box:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+    textarea {
+      flex: 1; border: none; outline: none; resize: none; background: transparent; font: inherit;
+      font-size: 15px; line-height: 1.5; padding: 8px 0; max-height: 180px; color: var(--text);
+    }
+    textarea::placeholder { color: #9aa0ab; }
+    .send {
+      width: 40px; height: 40px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 15px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background 0.15s, transform 0.1s;
+    }
+    .send:hover:not(:disabled) { background: var(--accent-dark); }
+    .send:active:not(:disabled) { transform: scale(0.92); }
+    .send:disabled { background: #cfd6ea; cursor: not-allowed; }
+    .note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
+
+    /* ===== Mobile ===== */
+    @media (max-width: 800px) {
+      .sidebar { position: fixed; top: 0; bottom: 0; left: 0; transform: translateX(-100%); box-shadow: 8px 0 30px rgba(0, 0, 0, 0.15); }
+      .sidebar.open { transform: none; }
+      .overlay.show { display: block; }
+      .menu-btn { display: flex; align-items: center; justify-content: center; }
+      .cards { grid-template-columns: 1fr; }
+      .welcome h1 { font-size: 24px; }
+      .top-name { font-size: 20px; }
+      .bubble { max-width: 90%; }
+      .msg { gap: 9px; }
+    }
+    .scroll::-webkit-scrollbar, .chat-list::-webkit-scrollbar, .code pre::-webkit-scrollbar { width: 8px; height: 8px; }
+    .scroll::-webkit-scrollbar-thumb, .chat-list::-webkit-scrollbar-thumb, .code pre::-webkit-scrollbar-thumb { background: rgba(100, 110, 140, 0.3); border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="overlay" id="overlay"></div>
+
+    <aside class="sidebar" id="sidebar">
+      <button class="new-chat" id="newChat"><i class="fa-solid fa-plus"></i> New chat</button>
+      <div class="side-label">Recent chats</div>
+      <div class="chat-list" id="chatList"></div>
+      <div class="side-foot">Ebenz AI · built by <b>Ebenzema Tech</b></div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="menu-btn" id="menuBtn" aria-label="Open menu"><i class="fa-solid fa-bars"></i></button>
+        <div class="avatar md"><img data-ai alt="Ebenz AI" /><span class="letter"></span></div>
+        <div>
+          <div class="top-name">Ebenz AI</div>
+          <div class="status"><i></i> Online</div>
+        </div>
+      </header>
+
+      <div class="scroll" id="scroll">
+        <div class="chat">
+          <section class="welcome" id="welcome">
+            <div class="avatar lg"><img data-ai alt="Ebenz AI" /><span class="letter"></span></div>
+            <h1>Hey, I'm <em>Ebenz AI</em> 🎵</h1>
+            <p>Your go-to fan assistant. Ask me anything about the music and get quick, friendly replies.</p>
+            <div class="cards">
+              <button class="card" data-prompt="What are the latest song releases?">
+                <i class="fa-solid fa-music"></i><b>Latest music</b><small>Find out about the newest songs and projects.</small>
+              </button>
+              <button class="card" data-prompt="Where can I listen to the music and stream the songs?">
+                <i class="fa-solid fa-headphones"></i><b>Where to listen</b><small>Get links and platforms to stream the music.</small>
+              </button>
+              <button class="card" data-prompt="Can you tell me the meaning or story behind a song?">
+                <i class="fa-solid fa-book-open"></i><b>Song stories</b><small>Learn the meaning and inspiration behind songs.</small>
+              </button>
+              <button class="card" data-prompt="How can I contact the team for shows, bookings or collaborations?">
+                <i class="fa-solid fa-microphone-lines"></i><b>Shows & bookings</b><small>Ask about events, bookings and collaborations.</small>
+              </button>
+            </div>
+          </section>
+          <div id="messages"></div>
+        </div>
+      </div>
+
+      <footer class="composer">
+        <div class="box">
+          <textarea id="input" rows="1" placeholder="Ask Ebenz AI about the music…" aria-label="Message"></textarea>
+          <button class="send" id="send" disabled aria-label="Send"><i class="fa-solid fa-arrow-up"></i></button>
+        </div>
+        <div class="note">Ebenz AI can make mistakes.</div>
+      </footer>
+    </main>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
